@@ -986,41 +986,105 @@ class MenuBar extends React.Component {
                             />
                         ) : []))}
                     </div>
-                                    <div
-                    className={classNames(styles.menuBarItem, styles.hoverable)}
-                    onClick={() => {
-                        const codigo = prompt('Escribe tu código (ej: mover 10, girar 15):');
-                        if (!codigo || !this.props.vm || !this.props.vm.editingTarget) return;
-                        const target = this.props.vm.editingTarget;
-                        let anterior = null;
-                        codigo.split(',').forEach((linea, i) => {
-                            const [cmd, val = '10'] = linea.trim().split(' ');
-                            const id = 'code_' + Date.now() + '_' + i;
-                            const numId = id + '_n';
-                            let opcode = '';
-                            let input = '';
-                            if (cmd === 'mover') { opcode = 'motion_movesteps'; input = 'STEPS'; }
-                            else if (cmd === 'girar') { opcode = 'motion_turnright'; input = 'DEGREES'; }
-                            else return;
-                            target.blocks.createBlock({
-                                id, opcode,
-                                inputs: { [input]: { name: input, block: numId, shadow: numId } },
-                                fields: {}, next: null, parent: anterior,
-                                topLevel: anterior === null, x: 50, y: 50
+                                                   {!this.props.isPlayerOnly && (
+                    <div
+                        className={classNames(styles.menuBarItem, styles.hoverable)}
+                        onClick={() => {
+                            const overlay = document.createElement('div');
+                            Object.assign(overlay.style, {
+                                position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
+                                backgroundColor: 'rgba(0, 0, 0, 0.6)', zIndex: 99999,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center'
                             });
-                            target.blocks.createBlock({
-                                id: numId, opcode: 'math_number',
-                                fields: { NUM: { name: 'NUM', value: val } },
-                                shadow: true, topLevel: false
+
+                            const modal = document.createElement('div');
+                            Object.assign(modal.style, {
+                                backgroundColor: '#1e1e1e', color: '#ffffff', padding: '20px',
+                                borderRadius: '12px', width: '480px', maxWidth: '90vw',
+                                display: 'flex', flexDirection: 'column', gap: '12px',
+                                boxShadow: '0 8px 24px rgba(0,0,0,0.5)', fontFamily: 'sans-serif'
                             });
-                            if (anterior) target.blocks.getBlock(anterior).next = id;
-                            anterior = id;
-                        });
-                        this.props.vm.emitWorkspaceUpdate();
-                    }}
-                >
-                    <span>{'<> Código'}</span>
-                </div>
+
+                            const title = document.createElement('h3');
+                            title.textContent = 'EternityMod Code Editor';
+                            title.style.margin = '0';
+
+                            const textarea = document.createElement('textarea');
+                            textarea.placeholder = 'Write your code here (one command per line):\nmove 50\nturn 90\nmove 20';
+                            Object.assign(textarea.style, {
+                                width: '100%', height: '220px', backgroundColor: '#111111',
+                                color: '#00ff88', border: '1px solid #444', borderRadius: '8px',
+                                padding: '10px', fontFamily: 'monospace', fontSize: '14px',
+                                resize: 'vertical', boxSizing: 'border-box'
+                            });
+
+                            const btnRow = document.createElement('div');
+                            Object.assign(btnRow.style, {
+                                display: 'flex', justifyContent: 'flex-end', gap: '10px'
+                            });
+
+                            const cancelBtn = document.createElement('button');
+                            cancelBtn.textContent = 'Cancel';
+                            Object.assign(cancelBtn.style, {
+                                padding: '8px 16px', borderRadius: '6px', border: 'none',
+                                backgroundColor: '#555555', color: 'white', cursor: 'pointer', fontWeight: 'bold'
+                            });
+                            cancelBtn.onclick = () => document.body.removeChild(overlay);
+
+                            const importBtn = document.createElement('button');
+                            importBtn.textContent = 'Import';
+                            Object.assign(importBtn.style, {
+                                padding: '8px 16px', borderRadius: '6px', border: 'none',
+                                backgroundColor: '#4c97ff', color: 'white', cursor: 'pointer', fontWeight: 'bold'
+                            });
+
+                            importBtn.onclick = () => {
+                                const codigo = textarea.value;
+                                if (codigo && this.props.vm && this.props.vm.editingTarget) {
+                                    const target = this.props.vm.editingTarget;
+                                    let anterior = null;
+                                    codigo.split('\n').forEach((linea, i) => {
+                                        const [cmd, val = '10'] = linea.trim().split(' ');
+                                        const id = 'code_' + Date.now() + '_' + i;
+                                        const numId = id + '_n';
+                                        let opcode = '';
+                                        let input = '';
+                                        if (cmd === 'move' || cmd === 'mover') { opcode = 'motion_movesteps'; input = 'STEPS'; }
+                                        else if (cmd === 'turn' || cmd === 'girar') { opcode = 'motion_turnright'; input = 'DEGREES'; }
+                                        else return;
+                                        target.blocks.createBlock({
+                                            id, opcode,
+                                            inputs: { [input]: { name: input, block: numId, shadow: numId } },
+                                            fields: {}, next: null, parent: anterior,
+                                            topLevel: anterior === null, x: 50, y: 50
+                                        });
+                                        target.blocks.createBlock({
+                                            id: numId, opcode: 'math_number',
+                                            fields: { NUM: { name: 'NUM', value: val } },
+                                            shadow: true, topLevel: false
+                                        });
+                                        if (anterior) target.blocks.getBlock(anterior).next = id;
+                                        anterior = id;
+                                    });
+                                    this.props.vm.emitWorkspaceUpdate();
+                                }
+                                document.body.removeChild(overlay);
+                            };
+
+                            btnRow.appendChild(cancelBtn);
+                            btnRow.appendChild(importBtn);
+                            modal.appendChild(title);
+                            modal.appendChild(textarea);
+                            modal.appendChild(btnRow);
+                            overlay.appendChild(modal);
+                            document.body.appendChild(overlay);
+                            textarea.focus();
+                        }}
+                    >
+                        <span>{'<> Code'}</span>
+                    </div>
+                )}
+
 
                     <div className={styles.menuBarItem}>
                         <a
