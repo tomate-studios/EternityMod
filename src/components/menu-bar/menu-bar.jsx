@@ -986,7 +986,42 @@ class MenuBar extends React.Component {
                             />
                         ) : []))}
                     </div>
-                    {/* tw: add a feedback button */}
+                                    <div
+                    className={classNames(styles.menuBarItem, styles.hoverable)}
+                    onClick={() => {
+                        const codigo = prompt('Escribe tu código (ej: mover 10, girar 15):');
+                        if (!codigo || !this.props.vm || !this.props.vm.editingTarget) return;
+                        const target = this.props.vm.editingTarget;
+                        let anterior = null;
+                        codigo.split(',').forEach((linea, i) => {
+                            const [cmd, val = '10'] = linea.trim().split(' ');
+                            const id = 'code_' + Date.now() + '_' + i;
+                            const numId = id + '_n';
+                            let opcode = '';
+                            let input = '';
+                            if (cmd === 'mover') { opcode = 'motion_movesteps'; input = 'STEPS'; }
+                            else if (cmd === 'girar') { opcode = 'motion_turnright'; input = 'DEGREES'; }
+                            else return;
+                            target.blocks.createBlock({
+                                id, opcode,
+                                inputs: { [input]: { name: input, block: numId, shadow: numId } },
+                                fields: {}, next: null, parent: anterior,
+                                topLevel: anterior === null, x: 50, y: 50
+                            });
+                            target.blocks.createBlock({
+                                id: numId, opcode: 'math_number',
+                                fields: { NUM: { name: 'NUM', value: val } },
+                                shadow: true, topLevel: false
+                            });
+                            if (anterior) target.blocks.getBlock(anterior).next = id;
+                            anterior = id;
+                        });
+                        this.props.vm.emitWorkspaceUpdate();
+                    }}
+                >
+                    <span>{'<> Código'}</span>
+                </div>
+
                     <div className={styles.menuBarItem}>
                         <a
                             className={styles.feedbackLink}
