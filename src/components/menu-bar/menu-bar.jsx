@@ -1,3 +1,4 @@
+import {importCodeToVM} from '../../lib/code-importer';
 import classNames from 'classnames';
 import {connect} from 'react-redux';
 import {compose} from 'redux';
@@ -1038,38 +1039,11 @@ class MenuBar extends React.Component {
                                 backgroundColor: '#4c97ff', color: 'white', cursor: 'pointer', fontWeight: 'bold'
                             });
 
-                            importBtn.onclick = () => {
-                                const codigo = textarea.value;
-                                if (codigo && this.props.vm && this.props.vm.editingTarget) {
-                                    const target = this.props.vm.editingTarget;
-                                    let anterior = null;
-                                    codigo.split('\n').forEach((linea, i) => {
-                                        const [cmd, val = '10'] = linea.trim().split(' ');
-                                        const id = 'code_' + Date.now() + '_' + i;
-                                        const numId = id + '_n';
-                                        let opcode = '';
-                                        let input = '';
-                                        if (cmd === 'move' || cmd === 'mover') { opcode = 'motion_movesteps'; input = 'STEPS'; }
-                                        else if (cmd === 'turn' || cmd === 'girar') { opcode = 'motion_turnright'; input = 'DEGREES'; }
-                                        else return;
-                                        target.blocks.createBlock({
-                                            id, opcode,
-                                            inputs: { [input]: { name: input, block: numId, shadow: numId } },
-                                            fields: {}, next: null, parent: anterior,
-                                            topLevel: anterior === null, x: 50, y: 50
-                                        });
-                                        target.blocks.createBlock({
-                                            id: numId, opcode: 'math_number',
-                                            fields: { NUM: { name: 'NUM', value: val } },
-                                            shadow: true, topLevel: false
-                                        });
-                                        if (anterior) target.blocks.getBlock(anterior).next = id;
-                                        anterior = id;
-                                    });
-                                    this.props.vm.emitWorkspaceUpdate();
-                                }
-                                document.body.removeChild(overlay);
-                            };
+                           importBtn.onclick = () => {
+    importCodeToVM(this.props.vm, textarea.value);
+    document.body.removeChild(overlay);
+};
+
 
                             btnRow.appendChild(cancelBtn);
                             btnRow.appendChild(importBtn);
